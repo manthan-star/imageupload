@@ -1,0 +1,109 @@
+"use client";
+import React, { useState } from "react";
+
+export default function UploadPage() {
+  const [file, setFile] = useState<File | null>(null);
+  const [imageUrl, setImageUrl] = useState<string>("");
+  const [username, setUsername] = useState<string>("");
+  const [phone, setPhone] = useState<string>("");
+
+  // Handle file input
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setFile(e.target.files[0]);
+    }
+  };
+
+  const handleChangeUsername = (value: string) => {
+    if (value) {
+      setUsername(value)
+    }
+  }
+
+  const handleChangePhone = (value: string) => {
+    if (value) {
+      setPhone(value)
+    }
+  }
+
+  // Handle form submit
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!file) return alert("Please select a file first!");
+
+    const formData = new FormData();
+    formData.append("image", file);
+
+    const res = await fetch("/api/upload", {
+      method: "POST",
+      body: formData,
+    });
+
+    const data = await res.json();
+    if (data.success) {
+      console.log(data.url);
+      const formDataq = {
+        username: username,
+        phone: phone,
+        filename: data.fileName,
+        url: data.url
+      }
+      // console.log("data", formDataq)
+
+      const resp = await fetch('/api/up',{
+        method:"POST",
+        headers:{
+          'Content-Type' :'apllication/json',
+        },
+        body:JSON.stringify(formDataq),
+      })
+
+      setImageUrl(data.url);
+    } else {
+      alert("Upload failed: " + data.error);
+    }
+  };
+
+  return (
+    <div className="flex flex-col items-center justify-center min-h-screen">
+      <h1 className="text-2xl font-bold mb-4">Upload Image to public/uploads</h1>
+
+      <form onSubmit={handleSubmit} className="flex flex-col items-center gap-3">
+        <div className="flex">
+          <label className="font-bold p-2">Username:</label>
+          <input
+            type="text"
+            className="flex-col px-4 py-1 rounded-lg bg-white text-black"
+            name="username"
+            onChange={(e) => {
+              handleChangeUsername(e.target.value)
+            }}
+          />
+        </div>
+
+        <div className="flex">
+          <label className="font-bold p-2">Phone:</label>
+          <input
+            type="text"
+            className="px-4 py-1 rounded-lg bg-white text-black"
+            onChange={(e) => {
+              handleChangePhone(e.target.value)
+            }} />
+        </div>
+        <input
+          type="file"
+          accept="image/*" className="flex-col px-4 py-1 rounded-lg bg-white text-black" onChange={handleChange} />
+        <button type="submit" className="bg-blue-600 text-white px-4 py-2 rounded-lg">
+          Upload
+        </button>
+      </form>
+
+      {imageUrl && (
+        <div className="mt-6">
+          <p className="text-green-600 mb-2">Uploaded successfully!</p>
+          <img src={imageUrl} alt="Uploaded" className="w-64 rounded-lg shadow" />
+        </div>
+      )}
+    </div>
+  );
+}
